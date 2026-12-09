@@ -50,7 +50,7 @@ class Ipay88Service
             .$refNo
             .str_replace(['.', ','], '', $amount)
             .($currency ?? $this->currency())
-            .'Events';
+            .'Registrations';
 
         return hash_hmac('sha512', $raw, $this->merchantKey());
     }
