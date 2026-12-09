@@ -1,5 +1,4 @@
 import DataTable, { DataTableColumn } from '@/Components/DataTable';
-import ReceiptPreviewModal from '@/Components/ReceiptPreviewModal';
 import StatusBadge from '@/Components/StatusBadge';
 import { useInertiaLoading } from '@/hooks/useInertiaLoading';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -9,8 +8,8 @@ import {
     EventRegistrationItem,
     PaginatedData,
 } from '@/types/events';
-import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { formatCurrency } from '@/utils/formatters';
+import { Head, Link, router } from '@inertiajs/react';
 
 interface EventUsersFilters {
     event_id: string;
@@ -30,8 +29,6 @@ export default function EventUsersIndex({
     filters: EventUsersFilters;
 }>) {
     const loading = useInertiaLoading();
-    const [selectedReceipt, setSelectedReceipt] =
-        useState<EventRegistrationItem | null>(null);
 
     const visitWithFilters = (partial: Partial<EventUsersFilters>) => {
         router.get(
@@ -101,65 +98,43 @@ export default function EventUsersIndex({
             render: (row) => <StatusBadge status={row.payment_status} />,
         },
         {
-            key: 'actions',
-            label: 'Actions',
+            key: 'order',
+            label: 'Order',
             render: (row) =>
-                row.payment_status === 'pending' ? (
-                    <button
-                        type="button"
-                        onClick={() =>
-                        {
-                            if(confirm('Confirm payment received?')) {
-                                router.patch(
-                                route(
-                                    'admin.registrations.verify-payment',
-                                    row.id,
-                                ),
-                                {},
-                                { preserveScroll: true },
-                            )
-                            }
-                        }
-                        
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100"
+                row.order_url ? (
+                    <Link
+                        href={row.order_url}
+                        className="inline-flex flex-col text-xs text-indigo-600 hover:underline"
                     >
-                        Verify Payment
-                    </button>
+                        <span className="font-mono font-medium">
+                            {row.order_no}
+                        </span>
+                        {row.order_total !== null && (
+                            <span className="text-gray-500">
+                                {formatCurrency(row.order_total)}
+                            </span>
+                        )}
+                    </Link>
                 ) : (
                     <span className="text-xs text-gray-400">—</span>
                 ),
         },
         {
-            key: 'payment_reference',
-            label: 'Payment Reference',
-            render: (row) => (
-                <button
-                    type="button"
-                    onClick={() => setSelectedReceipt(row)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
-                >
-                    <svg
-                        className="h-3.5 w-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={2}
-                        stroke="currentColor"
+            key: 'actions',
+            label: 'Actions',
+            className: 'text-right whitespace-nowrap',
+            headerClassName: 'text-right',
+            render: (row) =>
+                row.order_url ? (
+                    <Link
+                        href={row.order_url}
+                        className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
                     >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
-                        />
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-                    </svg>
-                    <span>View Receipt</span>
-                </button>
-            ),
+                        View Order
+                    </Link>
+                ) : (
+                    <span className="text-xs text-gray-400">—</span>
+                ),
         },
     ];
 
@@ -180,8 +155,8 @@ export default function EventUsersIndex({
                             Registrations
                         </h3>
                         <p className="text-sm text-gray-500">
-                            Select an event to review registered users and their
-                            payment receipts.
+                            Review registered users and the payment status of
+                            their orders.
                         </p>
                     </div>
 
@@ -226,11 +201,6 @@ export default function EventUsersIndex({
                     />
                 </div>
             </div>
-
-            <ReceiptPreviewModal
-                registration={selectedReceipt}
-                onClose={() => setSelectedReceipt(null)}
-            />
         </AuthenticatedLayout>
     );
 }

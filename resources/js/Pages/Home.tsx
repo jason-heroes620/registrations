@@ -166,14 +166,7 @@ export default function Home({
                                     className="h-28 w-28 opacity-90"
                                 />
                             </div>
-                            <img
-                                src="/images/hero.png"
-                                alt="Pet lovers and their furry friends enjoying a BonBon community event"
-                                className="relative h-full w-full object-cover"
-                                onError={(event) => {
-                                    event.currentTarget.style.display = 'none';
-                                }}
-                            />
+                            
                         </div>
                     </div>
                 </div>

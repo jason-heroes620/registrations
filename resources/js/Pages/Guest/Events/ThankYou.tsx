@@ -16,12 +16,21 @@ interface ThankYouRegistration {
     payment_status: string;
 }
 
+interface ThankYouOrder {
+    order_no: string;
+    total_price: number | string;
+    is_paid: boolean;
+    pay_url: string;
+}
+
 export default function GuestEventThankYou({
     event,
     registration,
+    order,
 }: PageProps<{
     event: EventItem;
     registration: ThankYouRegistration | null;
+    order: ThankYouOrder | null;
 }>) {
     return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 py-12">
@@ -59,15 +68,45 @@ export default function GuestEventThankYou({
                     letter will be sent once your payment is confirmed.
                 </p>
 
+                {registration && order && !order.is_paid && (
+                    <div className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50 p-5">
+                        <p className="text-sm font-medium text-indigo-900">
+                            Complete your payment to confirm your spot.
+                        </p>
+                        <p className="mt-1 text-sm text-indigo-700">
+                            Amount due: {formatCurrency(order.total_price)}
+                        </p>
+                        <a
+                            href={order.pay_url}
+                            className="mt-4 inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                        >
+                            Proceed to Payment
+                        </a>
+                    </div>
+                )}
+
+                {registration && order && order.is_paid && (
+                    <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-medium text-emerald-800">
+                        Payment received. Your registration is confirmed.
+                    </div>
+                )}
+
                 <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-5 text-left text-sm">
-                    {/* <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                        <span className="font-medium text-gray-500">
-                            Payment Status
-                        </span>
-                        <StatusBadge
-                            status={registration?.payment_status ?? 'paid'}
-                        />
-                    </div> */}
+                    {registration && order && (
+                        <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+                            <span className="font-medium text-gray-500">
+                                Payment Status
+                            </span>
+                            <StatusBadge
+                                status={
+                                    order.is_paid
+                                        ? 'paid'
+                                        : registration.payment_status
+                                }
+                                label={order.is_paid ? 'Paid' : 'Pending'}
+                            />
+                        </div>
+                    )}
 
                     <dl className="mt-3 space-y-2">
                         <div className="flex justify-between gap-4">
@@ -88,6 +127,14 @@ export default function GuestEventThankYou({
                                 {formatCurrency(event.price)}
                             </dd>
                         </div>
+                        {order && (
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-gray-500">Order No.</dt>
+                                <dd className="text-right font-mono text-xs text-gray-800">
+                                    {order.order_no}
+                                </dd>
+                            </div>
+                        )}
 
                         {registration && (
                             <>

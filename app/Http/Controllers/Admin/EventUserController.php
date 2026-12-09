@@ -3,16 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Mail\PaymentConfirmedMail;
 use App\Models\Event;
 use App\Models\EventRegistration;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EventUserController extends Controller
 {
@@ -41,7 +36,7 @@ class EventUserController extends Controller
         $perPage = min(max((int) $request->input('per_page', 10), 5), 50);
 
         $registrations = EventRegistration::query()
-            ->with(['event:id,name,slug', 'pet:id,name'])
+            ->with(['event:id,name,slug', 'pet:id,name', 'latestOrder:id,event_registration_id,order_no,total_price,is_paid'])
             ->when($eventId !== null, fn ($query) => $query->where('event_id', $eventId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($sub) use ($search) {
@@ -65,9 +60,12 @@ class EventUserController extends Controller
                 'pet' => $registration->pet,
                 'pet_name' => $registration->pet_name,
                 'payment_status' => $registration->payment_status,
-                'payment_receipt_original_name' => $registration->payment_receipt_original_name,
-                'payment_receipt_mime' => $registration->payment_receipt_mime,
-                'receipt_url' => route('admin.registrations.receipt', $registration),
+                'order_id' => $registration->latestOrder?->id,
+                'order_no' => $registration->latestOrder?->order_no,
+                'order_total' => $registration->latestOrder?->total_price,
+                'order_url' => $registration->latestOrder
+                    ? route('admin.orders.show', $registration->latestOrder->id)
+                    : null,
                 'created_at' => $registration->created_at?->toISOString(),
             ]);
 
@@ -81,38 +79,6 @@ class EventUserController extends Controller
                 'direction' => $direction,
                 'per_page' => $perPage,
             ],
-        ]);
-    }
-
-    public function verifyPayment(EventRegistration $registration): RedirectResponse
-    {
-        $registration->update([
-            'payment_status' => EventRegistration::PAYMENT_STATUS_PAID,
-        ]);
-
-        $registration->loadMissing('event');
-
-        Mail::to($registration->email)
-            ->later(now()->addMinute(), new PaymentConfirmedMail($registration, $registration->event));
-
-        return back()->with('success', 'Payment verified. A confirmation email has been queued.');
-    }
-
-    public function receipt(EventRegistration $registration): BinaryFileResponse
-    {
-        $disk = Storage::disk('local');
-
-        if (! $registration->payment_receipt_path || ! $disk->exists($registration->payment_receipt_path)) {
-            abort(404, 'Payment receipt not found.');
-        }
-
-        $path = $disk->path($registration->payment_receipt_path);
-        $mime = $registration->payment_receipt_mime ?: $disk->mimeType($registration->payment_receipt_path) ?: 'application/octet-stream';
-        $filename = $registration->payment_receipt_original_name ?: basename($registration->payment_receipt_path);
-
-        return response()->file($path, [
-            'Content-Type' => $mime,
-            'Content-Disposition' => 'inline; filename="'.addslashes($filename).'"',
         ]);
     }
 }

@@ -108,8 +108,8 @@ export default function GuestEventShow({
                             Event Registration
                         </h2>
                         <p className="mt-1 text-sm text-gray-500">
-                            Complete the form below and upload your payment
-                            receipt to secure your spot.
+                            Complete the form below, then continue to our secure
+                            online payment page to confirm your spot.
                         </p>
                     </div>
 
@@ -119,22 +119,29 @@ export default function GuestEventShow({
                     />
                 </section>
 
-                {/* Dummy image below form (replace later) */}
-                <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white p-2 shadow-sm">
-                    <div className="p-4">
-                        <p>1. Scan the QR Code below to make payment. <b>Amount is {formatCurrency(event.price)}</b></p>
-                        <p>2. Upload your payment reference / receipt to complete the registration.</p>
-                        <p>3. Payment will be made to <b><i>Accessible Experiences Sdn Bhd</i></b></p>
-                        <p>4. Please key in the event code and your last 4 digits of your phone number as payment reference, example: <b>{event.code}-XXXX</b></p>
-                    </div>
-                    <div className="flex justify-center w-full">
-                        <img
-                        src="/images/AE-duitNow.png"
-                        alt="Payment QR Code for Accessible Experiences Sdn Bhd"
-                        className="w-[250px] rounded-xl object-contain"
-                    />
-                    </div>
-                </section>
+                {/* Online payment guidance */}
+                {/* <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+                    <h3 className="text-base font-semibold text-gray-900">
+                        How payment works
+                    </h3>
+                    <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-gray-600">
+                        <li>
+                            Submit the registration form with your details.
+                        </li>
+                        <li>
+                            You&apos;ll be redirected to our secure payment
+                            gateway (iPay88) to complete payment of{' '}
+                            <span className="font-medium text-gray-900">
+                                {formatCurrency(event.price)}
+                            </span>
+                            .
+                        </li>
+                        <li>
+                            Once payment is successful, your registration is
+                            confirmed and a confirmation email is sent to you.
+                        </li>
+                    </ol>
+                </section> */}
             </main>
         </div>
     );

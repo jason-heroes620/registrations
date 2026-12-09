@@ -54,7 +54,6 @@ class StoreEventRegistrationRequest extends FormRequest
                 'string',
                 'max:50',
             ],
-            'payment_receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ];
     }
 
@@ -63,9 +62,6 @@ class StoreEventRegistrationRequest extends FormRequest
         return [
             'pet_id.required' => 'Please select a pet.',
             'pet_name.required' => 'Please enter your pet name.',
-            'payment_receipt.required' => 'Please upload your payment receipt (image or PDF).',
-            'payment_receipt.mimes' => 'Payment receipt must be a JPG, PNG, WEBP image or PDF file.',
-            'payment_receipt.max' => 'Payment receipt must not exceed 5 MB.',
         ];
     }
 }

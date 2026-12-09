@@ -6,11 +6,10 @@ use App\Mail\NewRegistrationAdminMail;
 use App\Mail\RegistrationReceivedMail;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\Order;
 use App\Models\Pet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -39,14 +38,11 @@ class EventRegistrationTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_guest_registration_marks_pending_queues_notifications_and_redirects_to_thank_you(): void
+    public function test_guest_registration_creates_pending_order_and_redirects_to_thank_you(): void
     {
         Mail::fake();
-        Storage::fake('local');
-        $event = Event::factory()->create(['slug' => 'carnival']);
+        $event = Event::factory()->create(['slug' => 'carnival', 'price' => 50]);
         $pet = Pet::factory()->create(['name' => 'Cat', 'is_active' => true]);
-
-        $receipt = UploadedFile::fake()->image('slip.png', 400, 400);
 
         $response = $this->post(route('events.register', $event->slug), [
             'name' => 'John Doe',
@@ -55,17 +51,20 @@ class EventRegistrationTest extends TestCase
             'has_pet' => true,
             'pet_id' => $pet->id,
             'pet_name' => 'Mochi',
-            'payment_receipt' => $receipt,
         ]);
 
-        $response->assertRedirect(route('events.thank-you', $event->slug));
-
         $registration = EventRegistration::where('event_id', $event->id)->firstOrFail();
+
+        $response->assertRedirectContains(route('events.thank-you', $event->slug));
         $this->assertSame('john@example.com', $registration->email);
         $this->assertSame('0123456789', $registration->contact_no);
         $this->assertSame(EventRegistration::PAYMENT_STATUS_PENDING, $registration->payment_status);
         $this->assertSame('Mochi', $registration->pet_name);
-        Storage::disk('local')->assertExists($registration->payment_receipt_path);
+
+        $order = Order::where('event_registration_id', $registration->id)->firstOrFail();
+        $this->assertFalse($order->is_paid);
+        $this->assertTrue($order->is_active);
+        $this->assertEquals(50, $order->total_price);
 
         Mail::assertQueued(NewRegistrationAdminMail::class, function (NewRegistrationAdminMail $mail) use ($registration) {
             return $mail->hasTo('admin@bonbon.com.my')
@@ -78,19 +77,39 @@ class EventRegistrationTest extends TestCase
                 && $mail->registration->is($registration);
         });
 
-        $this->get(route('events.thank-you', $event->slug))
+        $this->get(route('events.thank-you', ['event' => $event->slug, 'registration' => $registration->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Guest/Events/ThankYou')
                 ->where('event.slug', 'carnival')
+                ->where('order.order_no', $order->order_no)
+                ->where('order.is_paid', false)
             );
+    }
+
+    public function test_free_event_registration_is_marked_paid_without_payment(): void
+    {
+        Mail::fake();
+        $event = Event::factory()->create(['slug' => 'free-fest', 'price' => 0]);
+
+        $this->post(route('events.register', $event->slug), [
+            'name' => 'Free User',
+            'email' => 'free@example.com',
+            'contact_no' => '0121112222',
+            'has_pet' => false,
+        ]);
+
+        $registration = EventRegistration::where('event_id', $event->id)->firstOrFail();
+        $this->assertSame(EventRegistration::PAYMENT_STATUS_PAID, $registration->payment_status);
+
+        $order = Order::where('event_registration_id', $registration->id)->firstOrFail();
+        $this->assertTrue($order->is_paid);
     }
 
     public function test_duplicate_email_or_contact_is_rejected_with_exact_message(): void
     {
-        Storage::fake('local');
-        $event = Event::factory()->create(['slug' => 'duplicate-test']);
-        $otherEvent = Event::factory()->create(['slug' => 'other-event']);
+        $event = Event::factory()->create(['slug' => 'duplicate-test', 'price' => 20]);
+        $otherEvent = Event::factory()->create(['slug' => 'other-event', 'price' => 20]);
 
         EventRegistration::create([
             'event_id' => $event->id,
@@ -99,7 +118,6 @@ class EventRegistrationTest extends TestCase
             'contact_no' => '0123456789',
             'has_pet' => false,
             'payment_status' => EventRegistration::PAYMENT_STATUS_PAID,
-            'payment_receipt_path' => 'receipts/1/old.jpg',
         ]);
 
         // Duplicate by email
@@ -109,7 +127,6 @@ class EventRegistrationTest extends TestCase
                 'email' => 'EXISTING@example.com',
                 'contact_no' => '0199999999',
                 'has_pet' => false,
-                'payment_receipt' => UploadedFile::fake()->create('r1.pdf', 50, 'application/pdf'),
             ]);
 
         $emailDupResponse
@@ -123,7 +140,6 @@ class EventRegistrationTest extends TestCase
                 'email' => 'new@example.com',
                 'contact_no' => '012-345 6789',
                 'has_pet' => false,
-                'payment_receipt' => UploadedFile::fake()->image('r2.jpg'),
             ]);
 
         $contactDupResponse
@@ -136,15 +152,13 @@ class EventRegistrationTest extends TestCase
             'email' => 'existing@example.com',
             'contact_no' => '0123456789',
             'has_pet' => false,
-            'payment_receipt' => UploadedFile::fake()->image('r3.jpg'),
         ]);
 
-        $otherEventResponse->assertRedirect(route('events.thank-you', $otherEvent->slug));
+        $otherEventResponse->assertRedirectContains(route('events.thank-you', $otherEvent->slug));
     }
 
     public function test_pet_selection_requires_pet_name(): void
     {
-        Storage::fake('local');
         $event = Event::factory()->create(['slug' => 'pet-validation']);
         $pet = Pet::factory()->create(['name' => 'Dog', 'is_active' => true]);
 
@@ -156,7 +170,6 @@ class EventRegistrationTest extends TestCase
                 'has_pet' => true,
                 'pet_id' => $pet->id,
                 'pet_name' => '',
-                'payment_receipt' => UploadedFile::fake()->image('r.jpg'),
             ]);
 
         $response->assertSessionHasErrors(['pet_name']);

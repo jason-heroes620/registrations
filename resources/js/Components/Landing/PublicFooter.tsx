@@ -49,7 +49,7 @@ export default function PublicFooter() {
     return (
         <footer className="border-t border-gray-100 bg-gray-50">
             <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-10 grid-cols-2 lg:grid-cols-5">
                     <div>
                         <div className="flex items-center gap-2.5">
                             <img
@@ -87,6 +87,24 @@ export default function PublicFooter() {
 
                     <div>
                         <h2 className="text-sm font-semibold text-gray-900">
+                            Support
+                        </h2>
+                        <ul className="mt-4 space-y-3 text-sm text-gray-600">
+                            <li>
+                                <a href="legal/terms" 
+                                className="rounded-sm transition-colors hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                                    Terms & Conditions
+                                    </a></li>
+                            <li>
+                                <a href="legal/privacy-policy" 
+                                className="rounded-sm transition-colors hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                                    Privacy Policy
+                                    </a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h2 className="text-sm font-semibold text-gray-900">
                             Contact
                         </h2>
                         <ul className="mt-4 space-y-3 text-sm text-gray-600">
@@ -98,7 +116,7 @@ export default function PublicFooter() {
                                     {CONTACT_EMAIL}
                                 </a>
                             </li>
-                            <li>Kuala Lumpur, Malaysia</li>
+                            <li>+6012 7456 785</li>
                         </ul>
                     </div>
 

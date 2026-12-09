@@ -52,9 +52,37 @@ export interface EventRegistrationItem {
     pet?: Pick<PetItem, 'id' | 'name'> | null;
     pet_name: string | null;
     payment_status: 'paid' | 'pending' | string;
-    payment_receipt_original_name: string | null;
-    payment_receipt_mime: string | null;
-    receipt_url: string;
+    order_id: number | null;
+    order_no: string | null;
+    order_total: string | number | null;
+    order_url: string | null;
+    created_at: string | null;
+}
+
+export interface OrderItem {
+    id: number;
+    order_no: string;
+    customer_name: string | null;
+    customer_email: string | null;
+    event_name: string | null;
+    total_price: string | number;
+    is_paid: boolean;
+    is_active: boolean;
+    created_at: string | null;
+}
+
+export interface PaymentItem {
+    id: number;
+    order_id: number;
+    order_no: string;
+    customer_name: string | null;
+    event_name: string | null;
+    transaction_id: string | null;
+    payment_amount: string | number;
+    payment_date: string | null;
+    payment_method: string | null;
+    issuing_bank: string | null;
+    payment_status: boolean;
     created_at: string | null;
 }
 

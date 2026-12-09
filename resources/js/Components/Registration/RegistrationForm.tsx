@@ -4,8 +4,9 @@ import LoadingSpinner from '@/Components/LoadingSpinner';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { PetItem } from '@/types/events';
-import { useForm } from '@inertiajs/react';
-import { ChangeEvent, FormEventHandler, useMemo, useState } from 'react';
+import { Link, useForm } from '@inertiajs/react';
+import { FormEventHandler, useMemo, useState } from 'react';
+import Checkbox from '@/Components/Checkbox';
 
 interface RegistrationFormProps {
     submitUrl: string;
@@ -16,9 +17,9 @@ interface RegistrationFormProps {
 export default function RegistrationForm({
     submitUrl,
     pets,
-    submitLabel = 'Complete Registration',
+    submitLabel = 'Make Payment',
 }: RegistrationFormProps) {
-    const { data, setData, post, processing, progress, errors } = useForm<{
+    const { data, setData, post, processing, errors } = useForm<{
         name: string;
         email: string;
         contact_no: string;
@@ -26,7 +27,6 @@ export default function RegistrationForm({
         pet_id: string;
         pet_name: string;
         pet_age: string;
-        payment_receipt: File | null;
     }>({
         name: '',
         email: '',
@@ -35,12 +35,7 @@ export default function RegistrationForm({
         pet_id: '',
         pet_name: '',
         pet_age: '',
-        payment_receipt: null,
     });
-
-    const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(
-        null,
-    );
 
     const duplicateError = (errors as Record<string, string | undefined>)
         .duplicate;
@@ -69,33 +64,11 @@ export default function RegistrationForm({
         }));
     };
 
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0] ?? null;
-        //check file size
-        if (file && file.size > 2 * 1024 * 1024) {
-            // throw new Error('File size must be less than 2 MB');
-            alert('File size must be less than 2 MB');
-            e.target.value = '';
-            return;
-        }
-        setData('payment_receipt', file);
-
-        if (receiptPreviewUrl) {
-            URL.revokeObjectURL(receiptPreviewUrl);
-            setReceiptPreviewUrl(null);
-        }
-
-        if (file && file.type.startsWith('image/')) {
-            setReceiptPreviewUrl(URL.createObjectURL(file));
-        }
-    };
+    const [term, setTerm] = useState(false);
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(submitUrl, {
-            forceFormData: true,
-            preserveScroll: true,
-        });
+        post(submitUrl, { preserveScroll: true });
     };
 
     return (
@@ -237,107 +210,49 @@ export default function RegistrationForm({
                                     />
                                 </div>
                                 <div>
-                                <InputLabel
-                                    htmlFor="reg_pet_age"
-                                    value="Your Pet's Age"
-                                />
-                                <TextInput
-                                    id="reg_pet_age"
-                                    type="text"
-                                    value={data.pet_age}
-                                    maxLength={50}
-                                    onChange={(e) =>
-                                        setData('pet_age', e.target.value)
-                                    }
-                                    className="mt-1 block w-full"
-                                    placeholder="Enter your pet's age (e.g. 6 months, 1 year)"
-                                />
-                                <InputError
-                                    message={errors.pet_age}
-                                    className="mt-1.5"
-                                />
-                            </div>
+                                    <InputLabel
+                                        htmlFor="reg_pet_age"
+                                        value="Your Pet's Age"
+                                    />
+                                    <TextInput
+                                        id="reg_pet_age"
+                                        type="text"
+                                        value={data.pet_age}
+                                        maxLength={50}
+                                        onChange={(e) =>
+                                            setData('pet_age', e.target.value)
+                                        }
+                                        className="mt-1 block w-full"
+                                        placeholder="Enter your pet's age (e.g. 6 months, 1 year)"
+                                    />
+                                    <InputError
+                                        message={errors.pet_age}
+                                        className="mt-1.5"
+                                    />
+                                </div>
                             </div>
                         )}
                     </div>
                 )}
             </div>
 
-            <div>
-                <InputLabel
-                    htmlFor="reg_payment_receipt"
-                    value="Payment Receipt (Image or PDF) *"
+            <div className="flex items-center gap-2">
+                <Checkbox
+                    id="reg_terms"
+                    onChange={() => setTerm(!term)}
+                    className="block"
                 />
-                <div className="mt-1.5 flex flex-col gap-3 rounded-lg border border-dashed border-gray-300 bg-white p-4">
-                    <input
-                        id="reg_payment_receipt"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,application/pdf"
-                        onChange={handleFileChange}
-                        className="block w-full text-sm text-gray-600 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
-                        required
-                    />
-                    <p className="text-xs text-gray-500">
-                        Accepted formats: JPG, PNG, WEBP, or PDF (max 2 MB).
-                    </p>
-
-                    {data.payment_receipt && (
-                        <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 p-2.5 text-xs text-gray-700">
-                            {receiptPreviewUrl && (
-                                <img
-                                    src={receiptPreviewUrl}
-                                    alt="Receipt preview"
-                                    className="h-12 w-12 rounded object-cover"
-                                />
-                            )}
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate font-medium">
-                                    {data.payment_receipt.name}
-                                </p>
-                                <p className="text-gray-500">
-                                    {(
-                                        data.payment_receipt.size /
-                                        1024 /
-                                        1024
-                                    ).toFixed(2)}{' '}
-                                    MB
-                                </p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-                <InputError
-                    message={errors.payment_receipt}
-                    className="mt-1.5"
-                />
+                <span className="text-sm text-gray-600">I agree to the <Link href="/legal/terms" target="_blank" className="text-indigo-500 underline italic">terms and conditions</Link></span>
             </div>
-
-            {progress && (
-                <div className="space-y-1">
-                    <div className="flex justify-between text-xs text-gray-600">
-                        <span>Uploading receipt...</span>
-                        <span>{progress.percentage}%</span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
-                        <div
-                            className="h-full bg-indigo-600 transition-all"
-                            style={{ width: `${progress.percentage}%` }}
-                        />
-                    </div>
-                </div>
-            )}
 
             <div className="flex pt-2 w-full md:justify-center">
                 <PrimaryButton
                     type="submit"
-                    disabled={processing}
-                    className="w-full md:w-1/2 justify-center py-3 text-sm"
+                    disabled={processing || !term}
+                    className="w-full md:w-1/3 justify-center py-4 text-sm font-bold"
                 >
                     {processing && (
-                        <LoadingSpinner
-                            size="sm"
-                            className="me-2 text-white"
-                        />
+                        <LoadingSpinner size="sm" className="me-2 text-white animate-spin" />
                     )}
                     {processing ? 'Submitting...' : submitLabel}
                 </PrimaryButton>

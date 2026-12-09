@@ -8,13 +8,14 @@ use App\Mail\NewRegistrationAdminMail;
 use App\Mail\RegistrationReceivedMail;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\Order;
 use App\Models\Pet;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -54,27 +55,40 @@ class EventRegistrationController extends Controller
                 ->withInput($request->except('payment_receipt'));
         }
 
-        $receiptFile = $request->file('payment_receipt');
-        $receiptPath = $receiptFile->store("receipts/{$event->id}", 'local');
+        $isFree = (float) $event->price <= 0;
 
         try {
-            $registration = DB::transaction(fn () => EventRegistration::create([
-                'event_id' => $event->id,
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'contact_no' => $validated['contact_no'],
-                'has_pet' => $validated['has_pet'],
-                'pet_id' => $validated['pet_id'],
-                'pet_name' => $validated['pet_name'],
-                'pet_age' => $validated['pet_age'] ?? null,
-                'payment_status' => EventRegistration::PAYMENT_STATUS_PENDING,
-                'payment_receipt_path' => $receiptPath,
-                'payment_receipt_original_name' => $receiptFile->getClientOriginalName(),
-                'payment_receipt_mime' => $receiptFile->getClientMimeType(),
-            ]));
-        } catch (QueryException $exception) {
-            Storage::disk('local')->delete($receiptPath);
+            $registration = DB::transaction(function () use ($event, $validated, $isFree) {
+                $registration = EventRegistration::create([
+                    'event_id' => $event->id,
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'contact_no' => $validated['contact_no'],
+                    'has_pet' => $validated['has_pet'],
+                    'pet_id' => $validated['pet_id'],
+                    'pet_name' => $validated['pet_name'],
+                    'pet_age' => $validated['pet_age'] ?? null,
+                    'payment_status' => $isFree
+                        ? EventRegistration::PAYMENT_STATUS_PAID
+                        : EventRegistration::PAYMENT_STATUS_PENDING,
+                ]);
 
+                Order::create([
+                    'order_no' => $this->generateOrderNo(),
+                    'event_registration_id' => $registration->id,
+                    'event_id' => $event->id,
+                    'description' => 'Registration for '.$event->name,
+                    'sub_total' => $event->price,
+                    'discount_price' => 0,
+                    'charges_total' => 0,
+                    'total_price' => $event->price,
+                    'is_paid' => $isFree,
+                    'is_active' => true,
+                ]);
+
+                return $registration;
+            });
+        } catch (QueryException $exception) {
             if ($this->isUniqueConstraintViolation($exception)) {
                 return back()
                     ->withErrors(['duplicate' => 'You have already registered.'])
@@ -87,7 +101,10 @@ class EventRegistrationController extends Controller
         $this->queueRegistrationNotifications($registration, $event);
 
         return redirect()
-            ->route('events.thank-you', $event->slug)
+            ->route('events.thank-you', [
+                'event' => $event->slug,
+                'registration' => $registration->id,
+            ])
             ->with('registered_id', $registration->id);
     }
 
@@ -112,11 +129,13 @@ class EventRegistrationController extends Controller
         abort_unless($event->status === Event::STATUS_ACTIVE, 404);
 
         $registration = null;
-        $registeredId = $request->session()->get('registered_id');
+        $order = null;
+
+        $registeredId = $request->integer('registration') ?: $request->session()->get('registered_id');
 
         if ($registeredId) {
             $record = EventRegistration::query()
-                ->with('pet:id,name')
+                ->with(['pet:id,name', 'latestOrder'])
                 ->where('event_id', $event->id)
                 ->find($registeredId);
 
@@ -129,15 +148,37 @@ class EventRegistrationController extends Controller
                     'has_pet' => $record->has_pet,
                     'pet_type' => $record->pet?->name,
                     'pet_name' => $record->pet_name,
+                    'pet_age' => $record->pet_age,
                     'payment_status' => $record->payment_status,
                 ];
+
+                $latestOrder = $record->latestOrder;
+
+                if ($latestOrder) {
+                    $order = [
+                        'order_no' => $latestOrder->order_no,
+                        'total_price' => $latestOrder->total_price,
+                        'is_paid' => $latestOrder->is_paid,
+                        'pay_url' => route('payments.pay', $record->id),
+                    ];
+                }
             }
         }
 
         return Inertia::render('Guest/Events/ThankYou', [
             'event' => $this->serializeEvent($event),
             'registration' => $registration,
+            'order' => $order,
         ]);
+    }
+
+    private function generateOrderNo(): string
+    {
+        do {
+            $orderNo = Str::upper(Str::random(10));
+        } while (Order::query()->where('order_no', $orderNo)->exists());
+
+        return $orderNo;
     }
 
     private function serializeEvent(Event $event): array

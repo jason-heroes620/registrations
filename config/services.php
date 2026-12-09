@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'ipay88' => [
+        'host_url' => env('IPAY88_HOST_URL', env('APP_URL')),
+        'merchant_code' => env('IPAY88_MERCHANT_CODE', env('MERCHANT_CODE')),
+        'merchant_key' => env('IPAY88_MERCHANT_KEY', env('MERCHANT_KEY')),
+        'endpoint' => env('IPAY88_ENDPOINT', 'https://sandbox.ipay88.co.id/ePayment/entry.asp'),
+        'currency' => env('IPAY88_CURRENCY', 'MYR'),
+    ],
+
 ];

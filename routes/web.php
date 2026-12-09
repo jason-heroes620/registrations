@@ -3,11 +3,16 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\EventUserController;
+use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PaymentSimulatorController;
 use App\Http\Controllers\Admin\PetSettingController;
 use App\Http\Controllers\Admin\TestEmailController;
 use App\Http\Controllers\Guest\EventRegistrationController;
+use App\Http\Controllers\Guest\PaymentController as GuestPaymentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\LegalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -19,6 +24,13 @@ Route::post('/events/{event:slug}/register', [EventRegistrationController::class
 Route::get('/events/{event:slug}/thank-you', [EventRegistrationController::class, 'thankYou'])
     ->name('events.thank-you');
 
+Route::get('/legal/terms', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/legal/privacy-policy', [LegalController::class, 'privacyPolicy'])->name('legal.privacy-policy');
+
+
+Route::get('/payment/dummy', [GuestPaymentController::class, 'dummy'])->name('payments.dummy');
+Route::get('/payment/{registration}/pay', [GuestPaymentController::class, 'pay'])->name('payments.pay');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -29,10 +41,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
         Route::get('/event-users', [EventUserController::class, 'index'])->name('event-users.index');
-        Route::patch('/registrations/{registration}/verify-payment', [EventUserController::class, 'verifyPayment'])
-            ->name('registrations.verify-payment');
-        Route::get('/registrations/{registration}/receipt', [EventUserController::class, 'receipt'])
-            ->name('registrations.receipt');
+
+        Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+
+        Route::get('/payment-simulator', [PaymentSimulatorController::class, 'index'])->name('payment-simulator.index');
+        Route::post('/payment-simulator/run', [PaymentSimulatorController::class, 'run'])->name('payment-simulator.run');
 
         Route::get('/settings', [PetSettingController::class, 'index'])->name('settings.index');
         Route::post('/settings/pets', [PetSettingController::class, 'store'])->name('pets.store');
