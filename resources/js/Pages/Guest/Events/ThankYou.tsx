@@ -64,7 +64,7 @@ export default function GuestEventThankYou({
                     has been received.
                 </p>
                 <p className="mt-2 text-sm text-gray-500">
-                    We&apos;ve sent a confirmation email to you. A confirmation
+                    A confirmation
                     letter will be sent once your payment is confirmed.
                 </p>
 

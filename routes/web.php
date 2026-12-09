@@ -28,6 +28,10 @@ Route::get('/events/{event:slug}/thank-you', [EventRegistrationController::class
 Route::get('/legal/terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/legal/privacy-policy', [LegalController::class, 'privacyPolicy'])->name('legal.privacy-policy');
 
+Route::get('/storage-link', function () {
+    Artisan::call('storage:link');
+    return Artisan::output(); // This will echo "The [public/storage] directory has been linked."
+});
 
 Route::get('/payment/dummy', [GuestPaymentController::class, 'dummy'])->name('payments.dummy');
 Route::get('/payment/{registration}/pay', [GuestPaymentController::class, 'pay'])->name('payments.pay');

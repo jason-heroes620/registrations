@@ -17,7 +17,7 @@ interface RegistrationFormProps {
 export default function RegistrationForm({
     submitUrl,
     pets,
-    submitLabel = 'Make Payment',
+    submitLabel = 'Register',
 }: RegistrationFormProps) {
     const { data, setData, post, processing, errors } = useForm<{
         name: string;

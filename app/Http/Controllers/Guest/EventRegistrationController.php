@@ -50,9 +50,24 @@ class EventRegistrationController extends Controller
             ->exists();
 
         if ($duplicateExists) {
-            return back()
-                ->withErrors(['duplicate' => 'You have already registered.'])
-                ->withInput($request->except('payment_receipt'));
+            $isPaid = EventRegistration::query()
+                ->select('payment_status', 'id')
+                ->where('event_id', $event->id)
+                ->where('email', $validated['email'])
+                ->orWhere('contact_no', $validated['contact_no'])
+                ->first();
+
+            if ($isPaid->payment_status === 'paid') {
+                return back()
+                    ->withErrors(['duplicate' => 'You have already registered.']);
+            }
+
+            return redirect()
+            ->route('events.thank-you', [
+                'event' => $event->slug,
+                'registration' => $isPaid->id,
+            ])
+            ->with('registered_id', $isPaid->id);
         }
 
         $isFree = (float) $event->price <= 0;
