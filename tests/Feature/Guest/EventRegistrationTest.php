@@ -174,4 +174,39 @@ class EventRegistrationTest extends TestCase
 
         $response->assertSessionHasErrors(['pet_name']);
     }
+
+    public function test_thank_you_renders_error_when_registration_does_not_belong_to_event(): void
+    {
+        $event = Event::factory()->create(['slug' => 'event-a', 'price' => 20]);
+        $otherEvent = Event::factory()->create(['slug' => 'event-b', 'price' => 20]);
+
+        $registration = EventRegistration::create([
+            'event_id' => $otherEvent->id,
+            'name' => 'Someone',
+            'email' => 'someone@example.com',
+            'contact_no' => '0120001111',
+            'has_pet' => false,
+            'payment_status' => EventRegistration::PAYMENT_STATUS_PAID,
+        ]);
+
+        $this->get(route('events.thank-you', [
+            'event' => $event->slug,
+            'registration' => $registration->id,
+        ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Guest/Events/Error')
+            );
+    }
+
+    public function test_thank_you_renders_error_without_a_registration(): void
+    {
+        $event = Event::factory()->create(['slug' => 'event-c', 'price' => 20]);
+
+        $this->get(route('events.thank-you', $event->slug))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Guest/Events/Error')
+            );
+    }
 }

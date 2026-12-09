@@ -143,42 +143,42 @@ class EventRegistrationController extends Controller
     {
         abort_unless($event->status === Event::STATUS_ACTIVE, 404);
 
-        $registration = null;
-        $order = null;
-
         $registeredId = $request->integer('registration') ?: $request->session()->get('registered_id');
 
-        if ($registeredId) {
-            $record = EventRegistration::query()
-                ->with(['pet:id,name', 'latestOrder'])
-                ->where('event_id', $event->id)
-                ->find($registeredId);
-
-            if ($record) {
-                $registration = [
-                    'id' => $record->id,
-                    'name' => $record->name,
-                    'email' => $record->email,
-                    'contact_no' => $record->contact_no,
-                    'has_pet' => $record->has_pet,
-                    'pet_type' => $record->pet?->name,
-                    'pet_name' => $record->pet_name,
-                    'pet_age' => $record->pet_age,
-                    'payment_status' => $record->payment_status,
-                ];
-
-                $latestOrder = $record->latestOrder;
-
-                if ($latestOrder) {
-                    $order = [
-                        'order_no' => $latestOrder->order_no,
-                        'total_price' => $latestOrder->total_price,
-                        'is_paid' => $latestOrder->is_paid,
-                        'pay_url' => route('payments.pay', $record->id),
-                    ];
-                }
-            }
+        if (! $registeredId) {
+            return Inertia::render('Guest/Events/Error');
         }
+
+        // Only show the receipt when the registration truly belongs to this event.
+        $record = EventRegistration::query()
+            ->with(['pet:id,name', 'latestOrder'])
+            ->where('event_id', $event->id)
+            ->find($registeredId);
+
+        if (! $record) {
+            return Inertia::render('Guest/Events/Error');
+        }
+
+        $registration = [
+            'id' => $record->id,
+            'name' => $record->name,
+            'email' => $record->email,
+            'contact_no' => $record->contact_no,
+            'has_pet' => $record->has_pet,
+            'pet_type' => $record->pet?->name,
+            'pet_name' => $record->pet_name,
+            'pet_age' => $record->pet_age,
+            'payment_status' => $record->payment_status,
+        ];
+
+        $latestOrder = $record->latestOrder;
+
+        $order = $latestOrder ? [
+            'order_no' => $latestOrder->order_no,
+            'total_price' => $latestOrder->total_price,
+            'is_paid' => $latestOrder->is_paid,
+            'pay_url' => route('payments.pay', $record->id),
+        ] : null;
 
         return Inertia::render('Guest/Events/ThankYou', [
             'event' => $this->serializeEvent($event),
