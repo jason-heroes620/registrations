@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PetSettingController;
 use App\Http\Controllers\Admin\TestEmailController;
 use App\Http\Controllers\Guest\EventRegistrationController;
 use App\Http\Controllers\Guest\PaymentController as GuestPaymentController;
+use App\Http\Controllers\Guest\PaymentReturnController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LegalController;
@@ -30,6 +31,7 @@ Route::get('/legal/privacy-policy', [LegalController::class, 'privacyPolicy'])->
 
 Route::get('/payment/dummy', [GuestPaymentController::class, 'dummy'])->name('payments.dummy');
 Route::get('/payment/{registration}/pay', [GuestPaymentController::class, 'pay'])->name('payments.pay');
+Route::get('/payment-return/{refNo}', [PaymentReturnController::class, 'show'])->name('payments.return');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
