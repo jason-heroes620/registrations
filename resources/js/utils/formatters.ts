@@ -44,11 +44,19 @@ export function toDateTimeLocalInput(value?: string | null): string {
         return '';
     }
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
+
+    // Validate the date
+    if (isNaN(date.getTime())) {
         return '';
     }
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+  const year    = date.getUTCFullYear();
+  const month   = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day     = String(date.getUTCDate()).padStart(2, '0');
+  const hours   = String(date.getUTCHours()).padStart(2, '0');
+  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 export function slugify(value: string): string {
