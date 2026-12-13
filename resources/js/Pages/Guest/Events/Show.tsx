@@ -4,6 +4,7 @@ import { PageProps } from '@/types';
 import { EventItem, PetItem } from '@/types/events';
 import { formatCurrency, formatDateTime } from '@/utils/formatters';
 import { Head } from '@inertiajs/react';
+import { MapPin } from 'lucide-react';
 
 export default function GuestEventShow({
     event,
@@ -87,6 +88,12 @@ export default function GuestEventShow({
                                     {formatDateTime(event.end_at)}
                                 </span>
                             </div>
+                        </div>
+                        <div className="flex items-center flex-row gap-2">
+                            <MapPin className="h-4 w-4 text-indigo-500" />
+                            <span className="text-sm text-gray-600">
+                                <a href={event.location_url || ''} target="_blank" rel="noopener noreferrer" className="text-indigo-500 hover:underline">{`${event.location_name}`}</a>
+                            </span>
                         </div>
 
                         {event.description && (

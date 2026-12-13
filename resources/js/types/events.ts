@@ -21,8 +21,8 @@ export interface EventItem {
     name: string;
     slug: string;
     description: string | null;
-    location_name?: string | null;
-    location_url?: string | null;
+    location_name: string | null;
+    location_url: string | null;
     start_at: string;
     end_at: string;
     status: 'active' | 'inactive';
