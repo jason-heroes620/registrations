@@ -1,7 +1,7 @@
 export function formatCurrency(amount: string | number): string {
     const numeric = Number(amount);
     if (Number.isNaN(numeric) || numeric <= 0) {
-        return 'Free';
+        return '0.00';
     }
     return `RM ${numeric.toFixed(2)}`;
 }

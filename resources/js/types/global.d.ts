@@ -6,6 +6,12 @@ import { SharedPageProps as AppSharedPageProps } from './';
 declare global {
     interface Window {
         axios: AxiosInstance;
+        fbq?: (
+            action: string, 
+            eventName: string, 
+            params?: Record<string, any>, 
+            options?: { eventID?: string } // Added support for the 4th parameter
+        ) => void;
     }
 
     /* eslint-disable no-var */
@@ -18,3 +24,16 @@ declare module '@inertiajs/core' {
         sharedPageProps: AppSharedPageProps;
     }
 }
+
+
+declare global {
+  interface Window {
+    fbq?: (
+      action: string, 
+      eventName: string, 
+      params?: Record<string, any>, 
+      options?: { eventID?: string } // Added support for the 4th parameter
+    ) => void;
+  }
+}
+export {};

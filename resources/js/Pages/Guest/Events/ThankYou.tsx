@@ -23,6 +23,22 @@ interface ThankYouOrder {
     pay_url: string;
 }
 
+export const trackInitiateCheckout = (event: EventItem) => {
+  // Optional chaining ensures it won't crash if ad-blockers block the pixel
+  if (typeof window !== 'undefined' && window.fbq) {
+    window.fbq('track', 'InitiateCheckout', {
+      content_ids: [event.slug],
+      content_name: event.name,
+      content_type: 'product',
+      num_items: 1,
+      value: Number(event.price), // Ensures it's a number, as Meta requires
+      currency: 'MYR',
+    });
+  } else {
+    console.warn('Meta Pixel (fbq) is not loaded or is blocked.');
+  }
+};
+
 export default function GuestEventThankYou({
     event,
     registration,
@@ -78,6 +94,7 @@ export default function GuestEventThankYou({
                         </p>
                         <a
                             href={order.pay_url}
+                            onClick={() => trackInitiateCheckout(event)}
                             className="mt-4 inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
                         >
                             Proceed to Payment

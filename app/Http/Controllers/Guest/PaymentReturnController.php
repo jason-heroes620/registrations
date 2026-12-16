@@ -7,6 +7,7 @@ use App\Models\Order;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Models\Event;
 
 class PaymentReturnController extends Controller
 {
@@ -18,15 +19,17 @@ class PaymentReturnController extends Controller
     public function show(Request $request, string $refNo): Response
     {
         $status = (string) $request->query('status', '');
-        $success = $status === '1';
-
         $order = Order::query()
             ->with('event:id,name')
             ->where('order_no', $refNo)
             ->first();
+        $event = Event::query()->where('id', $order->event_id)->first();
+
+        $success = $order->is_paid;
 
         return Inertia::render('Guest/Payments/Return', [
             'refNo' => $refNo,
+            'event' => $event,
             'status' => $status,
             'success' => $success,
             'order' => $order ? [

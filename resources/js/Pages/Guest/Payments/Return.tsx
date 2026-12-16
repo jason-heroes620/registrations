@@ -2,6 +2,9 @@ import StatusBadge from '@/Components/StatusBadge';
 import { PageProps } from '@/types';
 import { formatCurrency } from '@/utils/formatters';
 import { Head, Link } from '@inertiajs/react';
+import { useEffect } from 'react';
+import {EventItem} from '@/types/events';
+
 
 interface ReturnOrder {
     order_no: string;
@@ -14,12 +17,32 @@ export default function PaymentReturn({
     refNo,
     success,
     order,
+    event,
 }: PageProps<{
     refNo: string;
     status: string;
     success: boolean;
     order: ReturnOrder | null;
+    event: EventItem | null;
 }>) {
+
+    useEffect(() => {
+    // Fires once when the success page loads
+
+        if(success) {
+            if (typeof window !== 'undefined' && window.fbq) {
+                window.fbq('track', 'Purchase', {
+                    content_ids: [event?.slug],
+                    content_name: event?.name,
+                    content_type: 'product',
+                    num_items: 1,
+                    value: Number(event?.price),
+                    currency: 'MYR',
+                }, { eventID: refNo });
+            }
+        }
+    }, [event]);
+  
     return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 py-12">
             <Head title={success ? 'Payment Successful' : 'Payment Failed'} />

@@ -100,7 +100,7 @@ export default function GuestEventShow({
                            
                             <ExpandableText
                                 htmlContent={event.description}
-                                maxLines={3}
+                                maxLines={8}
                                 showMoreLabel="Read more"
                                 showLessLabel="Read less"
                             />

@@ -43,4 +43,7 @@ return [
         'currency' => env('IPAY88_CURRENCY', 'MYR'),
     ],
 
+    'meta_pixel' => [
+        'id' => env('META_PIXEL_ID'),
+    ],
 ];
