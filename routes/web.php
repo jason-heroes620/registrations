@@ -47,6 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
         Route::get('/event-users', [EventUserController::class, 'index'])->name('event-users.index');
+        Route::get('/event-users/export', [EventUserController::class, 'export'])->name('event-users.export');
 
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');

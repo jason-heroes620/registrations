@@ -35,7 +35,9 @@ class EventController extends Controller
         $perPage = min(max((int) $request->input('per_page', 10), 5), 50);
 
         $events = Event::query()
-            ->withCount('registrations')
+            ->withCount([
+                'registrations as registrations_count' => fn ($query) => $query->paid(),
+            ])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")

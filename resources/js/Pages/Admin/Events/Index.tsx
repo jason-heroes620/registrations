@@ -139,6 +139,7 @@ export default function EventsIndex({
                 <Link
                     href={route('admin.event-users.index', {
                         event_id: event.id,
+                        payment_status: 'paid',
                     })}
                     className="font-medium text-indigo-600 hover:underline"
                 >

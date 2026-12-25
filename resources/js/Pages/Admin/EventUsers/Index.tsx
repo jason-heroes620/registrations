@@ -13,6 +13,7 @@ import { Head, Link, router } from '@inertiajs/react';
 
 interface EventUsersFilters {
     event_id: string;
+    payment_status: string;
     search: string;
     sort: string;
     direction: 'asc' | 'desc';
@@ -172,7 +173,7 @@ export default function EventUsersIndex({
                         loading={loading}
                         emptyMessage="No registrations found for the selected filter."
                         toolbar={
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <label
                                     htmlFor="event-selector"
                                     className="text-xs font-medium uppercase tracking-wider text-gray-500"
@@ -196,6 +197,36 @@ export default function EventUsersIndex({
                                         </option>
                                     ))}
                                 </select>
+
+                                <label
+                                    htmlFor="payment-status-selector"
+                                    className="ml-2 text-xs font-medium uppercase tracking-wider text-gray-500"
+                                >
+                                    Payment:
+                                </label>
+                                <select
+                                    id="payment-status-selector"
+                                    value={filters.payment_status}
+                                    onChange={(e) =>
+                                        visitWithFilters({
+                                            payment_status: e.target.value,
+                                        })
+                                    }
+                                    className="rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                >
+                                    <option value="all">All Statuses</option>
+                                    <option value="paid">Paid</option>
+                                    <option value="pending">Pending</option>
+                                </select>
+
+                                <a
+                                    href={route('admin.event-users.export', {
+                                        ...filters,
+                                    })}
+                                    className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50"
+                                >
+                                    Export CSV
+                                </a>
                             </div>
                         }
                     />
